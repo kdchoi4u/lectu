@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>강의 만족도 설문 결과</title>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-light: #eef2ff;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --danger: #ef4444;
+    --success: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 15px;
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* 설문 전환/관리 */
+  .survey-switch-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  #surveySelect {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+  }
+  .btn-danger-outline {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn-danger-outline:hover { background: #fee2e2; }
+  .new-survey-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+  .new-survey-form input[type="text"] {
+    flex: 2;
+    min-width: 150px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .new-survey-form input[type="date"] {
+    flex: 1;
+    min-width: 130px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .new-survey-form button {
+    flex: 1;
+    min-width: 140px;
+  }
+  .current-survey-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .current-survey-hint b { color: var(--primary); }
+
+  /* 설문 간 비교 표 */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .compare-table th, .compare-table td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .compare-table th {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .compare-table td.name-cell { text-align: left; font-weight: 600; }
+  .compare-table tr.current-row td { background: #fffbeb; }
+
+  /* 입력 폼 */
+  .score-select {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .score-btn {
+    flex: 1;
+    padding: 10px 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .score-btn:hover { border-color: var(--primary); }
+  .score-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    margin-bottom: 12px;
+  }
+  textarea:focus, .score-btn:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+  .add-btn {
+    width: 100%;
+    padding: 11px 0;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .add-btn:hover { opacity: 0.92; }
+  .add-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+  /* 요약 통계 */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .stat-box {
+    background: var(--primary-light);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .stat-box .val { font-size: 20px; font-weight: 700; color: var(--primary); }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* 막대 차트 (CSS만 사용) */
+  .chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    height: 160px;
+    padding-top: 10px;
+  }
+  .chart-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+  }
+  .chart-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 4px;
+  }
+  .chart-bar {
+    width: 100%;
+    max-width: 44px;
+    background: linear-gradient(180deg, #818cf8, var(--primary));
+    border-radius: 6px 6px 0 0;
+    min-height: 3px;
+    transition: height 0.3s ease;
+  }
+  .chart-label {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* 응답 목록 */
+  .response-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .response-main { flex: 1; min-width: 0; }
+  .response-score {
+    display: inline-block;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .response-comment {
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .response-comment.empty { color: var(--muted); font-style: italic; }
+  .response-date { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .del-btn {
+    border: none;
+    background: none;
+    color: var(--danger);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 6px;
+    flex-shrink: 0;
+  }
+  .del-btn:hover { text-decoration: underline; }
+
+  .empty-state {
+    text-align: center;
+    padding: 30px 10px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .empty-state .example {
+    margin-top: 14px;
+    background: var(--primary-light);
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .empty-state .example b { color: var(--primary); }
+
+  .copy-btn {
+    width: 100%;
+    padding: 10px 0;
+    background: #fff;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .copy-btn:hover { background: var(--primary-light); }
+  .copy-btn.copied { background: var(--success); border-color: var(--success); color: #fff; }
+
+  .row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .count-badge {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* 태그 선택 */
+  .tag-select {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tag-btn {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .tag-btn:hover { border-color: var(--primary); }
+  .tag-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  /* 태그별 요약 */
+  .tag-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 10px;
+  }
+  .tag-summary-box {
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .tag-summary-box .val { font-size: 17px; font-weight: 700; color: var(--text); }
+  .tag-summary-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* 필터 바 */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .filter-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .filter-btn:hover { border-color: var(--primary); }
+  .filter-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  /* 응답 항목 내 배지 */
+  .response-tag {
+    display: inline-block;
+    background: #f1f5f9;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 6px;
+  }
+  .badge-low {
+    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 6px;
+  }
+
+  /* 보고서 내보내기 */
+  .report-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-secondary {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 0;
+    background: #fff;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: var(--primary-light); }
+  .btn-secondary.copied { background: var(--success); border-color: var(--success); color: #fff; }
+  #reportPreview {
+    width: 100%;
+    min-height: 260px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: vertical;
+    background: #f8fafc;
+    white-space: pre;
+  }
+  .report-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+
+  /* 의견 키워드 분석 */
+  .keyword-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+  }
+  .keyword-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+  }
+  .keyword-chip {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--primary);
+    font-weight: 700;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 6px;
+  }
+  .keyword-chip:hover { background: var(--primary-light); }
+  .keyword-chip.active {
+    background: var(--primary);
+    color: #fff;
+  }
+  .keyword-chip .kw-count {
+    font-size: 10px;
+    opacity: 0.65;
+    font-weight: 600;
+    margin-left: 2px;
+  }
+  .keyword-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .keyword-filter-badge button {
+    border: none;
+    background: none;
+    color: var(--primary);
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>강의 만족도 설문 결과</h1>
+  <p class="sub">점수(1~5점)와 의견을 입력해 응답을 쌓고, 평균·분포를 한눈에 확인하세요.</p>
+
+  <!-- 설문(강의) 관리 카드 -->
+  <div class="card">
+    <h2>설문(강의) 관리</h2>
+    <div class="survey-switch-row">
+      <select id="surveySelect"></select>
+      <button class="btn-secondary btn-danger-outline" id="deleteSurveyBtn" style="flex:0 0 auto; min-width:auto; padding:10px 14px;">🗑 삭제</button>
+    </div>
+    <div class="new-survey-form">
+      <input type="text" id="newSurveyName" placeholder="새 강의명 (예: 파이썬 기초반)">
+      <input type="date" id="newSurveyDate">
+      <button class="add-btn" id="newSurveyBtn" style="background:var(--primary);">➕ 새 설문 만들기</button>
+    </div>
+    <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+      <button class="btn-secondary" id="seedSampleBtn" style="width:100%;">🎲 샘플 데이터 생성 (강의 3개 · 각 의견 50개)</button>
+    </div>
+  </div>
+
+  <!-- 입력 카드 -->
+  <div class="card">
+    <h2>새 응답 추가</h2>
+    <p class="current-survey-hint">현재 설문: <b id="currentSurveyLabel">-</b></p>
+    <div class="score-select" id="scoreSelect">
+      <button class="score-btn" data-score="1">1점</button>
+      <button class="score-btn" data-score="2">2점</button>
+      <button class="score-btn" data-score="3">3점</button>
+      <button class="score-btn" data-score="4">4점</button>
+      <button class="score-btn" data-score="5">5점</button>
+    </div>
+    <div class="tag-select" id="tagSelect">
+      <button class="tag-btn" data-tag="강의 내용">강의 내용</button>
+      <button class="tag-btn" data-tag="강의 속도">강의 속도</button>
+      <button class="tag-btn" data-tag="자료">자료</button>
+      <button class="tag-btn" data-tag="환경">환경</button>
+      <button class="tag-btn" data-tag="기타">기타</button>
+    </div>
+    <textarea id="commentInput" placeholder="의견을 입력하세요 (선택 사항)"></textarea>
+    <button class="add-btn" id="addBtn" disabled>응답 추가</button>
+  </div>
+
+  <!-- 요약 통계 카드 -->
+  <div class="card">
+    <h2>요약 통계</h2>
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="val" id="statAvg">-</div>
+        <div class="lbl">평균 점수</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="statCount">0</div>
+        <div class="lbl">응답 수</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="statMax">-</div>
+        <div class="lbl">최고 점수</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="statMin">-</div>
+        <div class="lbl">최저 점수</div>
+      </div>
+    </div>
+    <button class="copy-btn" id="copyBtn">📋 결과 요약 복사하기</button>
+  </div>
+
+  <!-- 설문 간 비교 카드 -->
+  <div class="card">
+    <h2>설문 간 평균 점수 비교</h2>
+    <table class="compare-table" id="comparisonTable"></table>
+  </div>
+
+  <!-- 막대 차트 카드 -->
+  <div class="card">
+    <h2>점수별 분포</h2>
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <!-- 태그별 요약 카드 -->
+  <div class="card">
+    <h2>태그별 의견 개수</h2>
+    <div class="tag-summary-grid" id="tagSummary"></div>
+  </div>
+
+  <!-- 의견 키워드 분석 카드 -->
+  <div class="card">
+    <h2>의견 키워드 분석</h2>
+    <div class="keyword-cloud" id="keywordCloud"></div>
+  </div>
+
+  <!-- 의견 목록 카드 -->
+  <div class="card">
+    <div class="row-between">
+      <h2 style="margin:0;">주관식 의견 (최신순)</h2>
+      <span class="count-badge" id="listCount"></span>
+    </div>
+    <div id="keywordFilterBadgeWrap"></div>
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-btn active" data-filter="all">전체</button>
+      <button class="filter-btn" data-filter="강의 내용">강의 내용</button>
+      <button class="filter-btn" data-filter="강의 속도">강의 속도</button>
+      <button class="filter-btn" data-filter="자료">자료</button>
+      <button class="filter-btn" data-filter="환경">환경</button>
+      <button class="filter-btn" data-filter="기타">기타</button>
+    </div>
+    <div id="responseList"></div>
+  </div>
+
+  <!-- 보고서 내보내기 카드 -->
+  <div class="card">
+    <h2>보고서 내보내기</h2>
+    <p class="report-hint">평균 점수·분포·만족 비율·주요 의견·개선 과제를 정리합니다 (현재 선택된 설문 기준). Markdown으로 미리보기/복사하거나, Word(.doc) 파일로 바로 다운로드할 수 있습니다.</p>
+    <div class="report-actions">
+      <button class="btn-secondary" id="genReportBtn">📝 보고서 생성</button>
+      <button class="btn-secondary" id="copyReportBtn">📋 보고서 복사</button>
+      <button class="btn-secondary" id="downloadWordBtn">💾 Word로 다운로드</button>
+    </div>
+    <textarea id="reportPreview" readonly placeholder="위 '보고서 생성' 버튼을 누르면 여기에 미리보기가 표시됩니다."></textarea>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'course-satisfaction-workspace-v2';
+  const LEGACY_STORAGE_KEY = 'course-satisfaction-responses'; // 이전(단일 설문) 버전 데이터 마이그레이션용
+  const TAGS = ['강의 내용', '강의 속도', '자료', '환경', '기타'];
+  const LOW_SCORE_THRESHOLD = 2;
+  const SATISFIED_THRESHOLD = 4;
+
+  let workspace = loadWorkspace();
+  saveWorkspace(); // 마이그레이션 직후에도 새 형식으로 즉시 저장해 둔다
+  let selectedScore = null;
+  let selectedTag = null;
+  let currentFilter = 'all';
+  let activeKeyword = null;
+
+  // 단어 빈도 분석에서 제외할 조사/불용어 목록 (한 글자 단어는 별도 길이 검사로 제외)
+  const STOPWORDS = new Set([
+    '은', '는', '이', '가', '을', '를', '의', '에', '와', '과', '도', '만', '로', '으로',
+    '에서', '에게', '한테', '보다', '처럼', '같이', '부터', '까지', '이나', '나', '라도', '이라도',
+    '그리고', '그러나', '하지만', '그래서', '그런데', '정말', '너무', '매우', '조금', '진짜',
+    '그냥', '아주', '또한', '그것', '저것', '이것', '수업', '있습니다', '없습니다', '했습니다',
+    '입니다', '합니다', '있어요', '없어요', '해요', '같아요', '같습니다', '것', '수', '때',
+    '등', '등등', '저는', '제가', '나는', '내가', '우리', '저희'
+  ]);
+
+  // ---- DOM 참조 ----
+  const surveySelect = document.getElementById('surveySelect');
+  const deleteSurveyBtn = document.getElementById('deleteSurveyBtn');
+  const newSurveyName = document.getElementById('newSurveyName');
+  const newSurveyDate = document.getElementById('newSurveyDate');
+  const newSurveyBtn = document.getElementById('newSurveyBtn');
+  const seedSampleBtn = document.getElementById('seedSampleBtn');
+  const currentSurveyLabel = document.getElementById('currentSurveyLabel');
+  const comparisonTable = document.getElementById('comparisonTable');
+
+  const scoreSelect = document.getElementById('scoreSelect');
+  const tagSelect = document.getElementById('tagSelect');
+  const commentInput = document.getElementById('commentInput');
+  const addBtn = document.getElementById('addBtn');
+  const responseList = document.getElementById('responseList');
+  const listCount = document.getElementById('listCount');
+  const chart = document.getElementById('chart');
+  const copyBtn = document.getElementById('copyBtn');
+  const tagSummary = document.getElementById('tagSummary');
+  const keywordCloud = document.getElementById('keywordCloud');
+  const keywordFilterBadgeWrap = document.getElementById('keywordFilterBadgeWrap');
+  const filterBar = document.getElementById('filterBar');
+  const genReportBtn = document.getElementById('genReportBtn');
+  const copyReportBtn = document.getElementById('copyReportBtn');
+  const downloadWordBtn = document.getElementById('downloadWordBtn');
+  const reportPreview = document.getElementById('reportPreview');
+
+  const statAvg = document.getElementById('statAvg');
+  const statCount = document.getElementById('statCount');
+  const statMax = document.getElementById('statMax');
+  const statMin = document.getElementById('statMin');
+
+  // ---- 저장/불러오기 ----
+  function genId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function makeSurvey(name, date, responses) {
+    return {
+      id: genId(),
+      name: name,
+      date: date || todayStr(),
+      responses: responses || []
+    };
+  }
+
+  // 새 워크스페이스(다중 설문 구조)를 불러오되, 없으면 예전 단일 설문 데이터를 마이그레이션한다
+  function loadWorkspace() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.surveys) && parsed.surveys.length > 0) {
+          if (!parsed.surveys.some(s => s.id === parsed.currentSurveyId)) {
+            parsed.currentSurveyId = parsed.surveys[0].id;
+          }
+          return parsed;
+        }
+      }
+    } catch (e) { /* 손상된 데이터는 무시하고 아래에서 새로 만든다 */ }
+
+    // 마이그레이션: 예전 버전(설문 1개짜리 응답 배열)이 있으면 '기본 설문'으로 옮겨온다
+    let migratedResponses = [];
+    try {
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacyArr = JSON.parse(legacyRaw);
+        if (Array.isArray(legacyArr)) migratedResponses = legacyArr;
+      }
+    } catch (e) { /* 무시 */ }
+
+    const firstSurvey = makeSurvey('기본 설문', todayStr(), migratedResponses);
+    return { surveys: [firstSurvey], currentSurveyId: firstSurvey.id };
+  }
+
+  function saveWorkspace() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+  }
+
+  // 현재 선택된 설문 객체를 반환 (모든 통계/응답 관련 함수가 이 함수를 거쳐 데이터에 접근한다)
+  function currentSurvey() {
+    let s = workspace.surveys.find(s => s.id === workspace.currentSurveyId);
+    if (!s) {
+      s = workspace.surveys[0];
+      workspace.currentSurveyId = s.id;
+    }
+    return s;
+  }
+
+  function currentResponses() {
+    return currentSurvey().responses;
+  }
+
+  // ---- 설문 전환/생성/삭제 ----
+  function renderSurveySelect() {
+    surveySelect.innerHTML = workspace.surveys.map(function (s) {
+      const selected = s.id === workspace.currentSurveyId ? ' selected' : '';
+      return '<option value="' + s.id + '"' + selected + '>' +
+        escapeHtml(s.name) + ' (' + s.date + ')' + '</option>';
+    }).join('');
+    currentSurveyLabel.textContent = currentSurvey().name + ' (' + currentSurvey().date + ')';
+  }
+
+  surveySelect.addEventListener('change', function () {
+    workspace.currentSurveyId = surveySelect.value;
+    currentFilter = 'all';
+    activeKeyword = null;
+    reportPreview.value = '';
+    saveWorkspace();
+    render();
+  });
+
+  newSurveyBtn.addEventListener('click', function () {
+    const name = newSurveyName.value.trim();
+    if (!name) {
+      alert('강의명을 입력해주세요.');
+      newSurveyName.focus();
+      return;
+    }
+    const date = newSurveyDate.value || todayStr();
+    const survey = makeSurvey(name, date, []);
+    workspace.surveys.push(survey);
+    workspace.currentSurveyId = survey.id;
+    currentFilter = 'all';
+    activeKeyword = null;
+    reportPreview.value = '';
+    saveWorkspace();
+    newSurveyName.value = '';
+    newSurveyDate.value = '';
+    render();
+  });
+
+  // ---- 샘플 데이터 생성 ----
+  const SAMPLE_COURSES = [
+    { name: '파이썬 데이터 분석 기초', daysAgo: 6, spanDays: 10 },
+    { name: 'UX/UI 디자인 실무', daysAgo: 24, spanDays: 14 },
+    { name: '웹 프론트엔드 부트캠프', daysAgo: 42, spanDays: 21 }
+  ];
+
+  // 태그별로 그럴듯한 의견 문장 풀을 나눠 두어, 무작위로 뽑아도 태그-내용이 자연스럽게 어울리게 한다
+  const SAMPLE_COMMENTS = {
+    '강의 내용': [
+      '실습 위주 커리큘럼이 특히 좋았습니다.',
+      '이론 설명이 다소 어렵게 느껴졌어요.',
+      '실무에 바로 적용할 수 있는 내용이라 만족스러웠습니다.',
+      '커리큘럼 구성이 알차고 체계적이었어요.',
+      '심화 내용이 부족해서 아쉬웠습니다.',
+      '예제가 다양해서 이해하기 쉬웠어요.',
+      '기초부터 차근차근 설명해주셔서 좋았습니다.',
+      '내용이 너무 방대해서 따라가기 벅찼어요.',
+      '실제 프로젝트 사례가 많아서 유익했습니다.',
+      '이론과 실습의 균형이 잘 맞았어요.'
+    ],
+    '강의 속도': [
+      '진도가 너무 빨라서 따라가기 힘들었어요.',
+      '속도 조절이 적절해서 이해하기 좋았습니다.',
+      '설명이 느려서 지루한 부분도 있었어요.',
+      '질문할 시간이 부족했습니다.',
+      '적당한 속도로 진행되어 만족스러웠어요.',
+      '쉬는 시간 없이 진행돼서 힘들었습니다.',
+      '중간중간 복습 시간이 있어서 좋았어요.',
+      '뒷부분으로 갈수록 속도가 너무 빨라졌습니다.'
+    ],
+    '자료': [
+      '강의 자료가 정리가 잘 되어 있어 복습하기 좋았어요.',
+      '자료 오탈자가 많아서 아쉬웠습니다.',
+      '실습 코드가 깔끔하게 제공되어 좋았어요.',
+      'PPT 자료만 있고 예제 파일이 부족했습니다.',
+      '참고 자료 링크가 유용했어요.',
+      '교재 내용과 실제 강의 내용이 달라 혼란스러웠습니다.',
+      '자료를 미리 받아볼 수 있어서 예습에 도움이 됐어요.',
+      '추가 학습 자료가 풍부해서 좋았습니다.'
+    ],
+    '환경': [
+      '강의실이 쾌적하고 좋았습니다.',
+      '온라인 강의 화질이 좋아서 만족했어요.',
+      '네트워크가 불안정해서 자주 끊겼습니다.',
+      '실습 환경 세팅이 복잡해서 시간이 오래 걸렸어요.',
+      '장비 지원이 잘 되어 있어 편했습니다.',
+      '강의실 소음이 심해서 집중하기 어려웠어요.',
+      '실습용 컴퓨터 사양이 낮아 답답했습니다.',
+      '휴게 공간이 잘 마련되어 있었어요.'
+    ],
+    '기타': [
+      '전반적으로 만족스러운 강의였습니다.',
+      '다음에도 참여하고 싶어요.',
+      '강사님이 친절하게 답변해주셔서 좋았습니다.',
+      '질문에 대한 답변이 늦었던 점이 아쉬웠어요.',
+      '커뮤니티 지원이 있으면 좋겠습니다.',
+      '전체적으로 시간 대비 만족도가 높았습니다.',
+      '가격 대비 알찬 강의였어요.',
+      '네트워킹 기회가 더 있었으면 좋겠습니다.',
+      '수강생 간 교류가 활발해서 좋았어요.',
+      '전체적으로 준비가 꼼꼼하게 되어 있었습니다.'
+    ]
+  };
+
+  // 점수는 실제 만족도 설문처럼 4~5점 비중이 높고 1~2점도 일부 섞이도록 가중치를 준다
+  const SCORE_WEIGHTS = [5, 5, 5, 4, 4, 4, 3, 3, 2, 1];
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function randomDateWithin(daysAgoStart, spanDays) {
+    const now = Date.now();
+    const startOffsetMs = daysAgoStart * 24 * 60 * 60 * 1000;
+    const spanMs = spanDays * 24 * 60 * 60 * 1000;
+    const t = now - startOffsetMs + Math.random() * spanMs;
+    return new Date(t).toISOString();
+  }
+
+  function buildSampleSurvey(courseInfo) {
+    const survey = makeSurvey(
+      courseInfo.name,
+      new Date(Date.now() - courseInfo.daysAgo * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      []
+    );
+    for (let i = 0; i < 50; i++) {
+      const tag = pickRandom(TAGS);
+      const comment = pickRandom(SAMPLE_COMMENTS[tag]);
+      survey.responses.push({
+        id: genId(),
+        score: pickRandom(SCORE_WEIGHTS),
+        tag: tag,
+        comment: comment,
+        createdAt: randomDateWithin(courseInfo.daysAgo, courseInfo.spanDays)
+      });
+    }
+    return survey;
+  }
+
+  seedSampleBtn.addEventListener('click', function () {
+    const ok = confirm('강의 3개(파이썬 데이터 분석 기초 / UX·UI 디자인 실무 / 웹 프론트엔드 부트캠프)를 만들고, 각각 의견이 포함된 응답 50개씩 채울까요?');
+    if (!ok) return;
+
+    const newSurveys = SAMPLE_COURSES.map(buildSampleSurvey);
+    workspace.surveys.push(...newSurveys);
+    workspace.currentSurveyId = newSurveys[0].id;
+    currentFilter = 'all';
+    activeKeyword = null;
+    reportPreview.value = '';
+    saveWorkspace();
+    render();
+  });
+
+  deleteSurveyBtn.addEventListener('click', function () {
+    if (workspace.surveys.length <= 1) {
+      alert('최소 1개의 설문은 남아 있어야 합니다.');
+      return;
+    }
+    const target = currentSurvey();
+    const ok = confirm('"' + target.name + '" 설문을 삭제할까요?\n응답 ' + target.responses.length + '건이 함께 삭제되며 되돌릴 수 없습니다.');
+    if (!ok) return;
+
+    workspace.surveys = workspace.surveys.filter(s => s.id !== target.id);
+    workspace.currentSurveyId = workspace.surveys[0].id;
+    currentFilter = 'all';
+    activeKeyword = null;
+    reportPreview.value = '';
+    saveWorkspace();
+    render();
+  });
+
+  // 설문 간 평균 점수 비교 표: 설문마다 응답 수·평균·만족 비율을 한 줄씩 나란히 보여준다
+  function renderComparisonTable() {
+    let rows = '<tr><th>설문(강의)</th><th>날짜</th><th>응답 수</th><th>평균 점수</th><th>만족 비율</th></tr>';
+    workspace.surveys.forEach(function (s) {
+      const stats = computeStatsFor(s.responses);
+      const satisfaction = stats.count
+        ? (s.responses.filter(r => r.score >= SATISFIED_THRESHOLD).length / stats.count * 100).toFixed(1) + '%'
+        : '-';
+      const rowClass = s.id === workspace.currentSurveyId ? ' class="current-row"' : '';
+      rows += '<tr' + rowClass + '>' +
+        '<td class="name-cell">' + escapeHtml(s.name) + '</td>' +
+        '<td>' + s.date + '</td>' +
+        '<td>' + stats.count + '건</td>' +
+        '<td>' + (stats.count ? stats.avg.toFixed(1) + '점' : '-') + '</td>' +
+        '<td>' + satisfaction + '</td>' +
+        '</tr>';
+    });
+    comparisonTable.innerHTML = rows;
+  }
+
+  function updateAddBtnState() {
+    addBtn.disabled = !(selectedScore && selectedTag);
+  }
+
+  // 태그 보정 (기존 저장된 응답에 태그가 없을 경우 '기타'로 취급)
+  function getTag(r) {
+    return r.tag || '기타';
+  }
+
+  // 점수 버튼 선택
+  scoreSelect.addEventListener('click', function (e) {
+    const btn = e.target.closest('.score-btn');
+    if (!btn) return;
+    selectedScore = Number(btn.dataset.score);
+    document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateAddBtnState();
+  });
+
+  // 태그 버튼 선택
+  tagSelect.addEventListener('click', function (e) {
+    const btn = e.target.closest('.tag-btn');
+    if (!btn) return;
+    selectedTag = btn.dataset.tag;
+    document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateAddBtnState();
+  });
+
+  // 응답 추가 (현재 선택된 설문에 귀속)
+  addBtn.addEventListener('click', function () {
+    if (!selectedScore || !selectedTag) return;
+    currentResponses().push({
+      id: genId(),
+      score: selectedScore,
+      tag: selectedTag,
+      comment: commentInput.value.trim(),
+      createdAt: new Date().toISOString()
+    });
+    saveWorkspace();
+    commentInput.value = '';
+    selectedScore = null;
+    selectedTag = null;
+    document.querySelectorAll('.score-btn, .tag-btn').forEach(b => b.classList.remove('active'));
+    addBtn.disabled = true;
+    render();
+  });
+
+  // 응답 삭제
+  responseList.addEventListener('click', function (e) {
+    const btn = e.target.closest('.del-btn');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const survey = currentSurvey();
+    survey.responses = survey.responses.filter(r => r.id !== id);
+    saveWorkspace();
+    render();
+  });
+
+  // 태그 필터 버튼
+  filterBar.addEventListener('click', function (e) {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    currentFilter = btn.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  });
+
+  // 결과 요약 복사
+  copyBtn.addEventListener('click', function () {
+    const stats = computeStats();
+    let text = '[강의 만족도 설문 요약: ' + currentSurvey().name + ']\n';
+    text += '응답 수: ' + stats.count + '건\n';
+    text += '평균 점수: ' + (stats.count ? stats.avg.toFixed(1) : '-') + '점\n';
+    text += '최고 점수: ' + (stats.count ? stats.max : '-') + '점\n';
+    text += '최저 점수: ' + (stats.count ? stats.min : '-') + '점\n';
+    text += '점수별 분포: ' + [1, 2, 3, 4, 5].map(s => s + '점 ' + stats.dist[s] + '건').join(', ') + '\n';
+
+    navigator.clipboard.writeText(text).then(function () {
+      copyBtn.textContent = '✅ 복사 완료';
+      copyBtn.classList.add('copied');
+      setTimeout(function () {
+        copyBtn.textContent = '📋 결과 요약 복사하기';
+        copyBtn.classList.remove('copied');
+      }, 1500);
+    }).catch(function () {
+      alert('복사에 실패했습니다. 브라우저 권한을 확인해주세요.');
+    });
+  });
+
+  // 보고서 생성
+  genReportBtn.addEventListener('click', function () {
+    reportPreview.value = generateReport();
+  });
+
+  // 보고서 복사
+  copyReportBtn.addEventListener('click', function () {
+    if (!reportPreview.value.trim()) {
+      reportPreview.value = generateReport();
+    }
+    navigator.clipboard.writeText(reportPreview.value).then(function () {
+      copyReportBtn.textContent = '✅ 복사 완료';
+      copyReportBtn.classList.add('copied');
+      setTimeout(function () {
+        copyReportBtn.textContent = '📋 보고서 복사';
+        copyReportBtn.classList.remove('copied');
+      }, 1500);
+    }).catch(function () {
+      alert('복사에 실패했습니다. 브라우저 권한을 확인해주세요.');
+    });
+  });
+
+  // Word 파일 다운로드
+  downloadWordBtn.addEventListener('click', function () {
+    downloadReportAsWord();
+  });
+
+  // 임의의 응답 배열에 대한 통계 계산 (비교 표에서 여러 설문에 재사용)
+  function computeStatsFor(list) {
+    const count = list.length;
+    const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let sum = 0, max = null, min = null;
+    list.forEach(function (r) {
+      dist[r.score] = (dist[r.score] || 0) + 1;
+      sum += r.score;
+      if (max === null || r.score > max) max = r.score;
+      if (min === null || r.score < min) min = r.score;
+    });
+    return {
+      count: count,
+      avg: count ? sum / count : 0,
+      max: max,
+      min: min,
+      dist: dist
+    };
+  }
+
+  function computeStats() {
+    return computeStatsFor(currentResponses());
+  }
+
+  function renderStats() {
+    const s = computeStats();
+    statAvg.textContent = s.count ? s.avg.toFixed(1) : '-';
+    statCount.textContent = s.count;
+    statMax.textContent = s.count ? s.max : '-';
+    statMin.textContent = s.count ? s.min : '-';
+    return s;
+  }
+
+  function renderChart(stats) {
+    chart.innerHTML = '';
+    const maxCount = Math.max(1, ...[1, 2, 3, 4, 5].map(s => stats.dist[s]));
+    [1, 2, 3, 4, 5].forEach(function (s) {
+      const cnt = stats.dist[s];
+      const heightPct = stats.count ? Math.max((cnt / maxCount) * 100, cnt > 0 ? 6 : 0) : 0;
+      const col = document.createElement('div');
+      col.className = 'chart-col';
+      col.innerHTML =
+        '<div class="chart-count">' + (cnt > 0 ? cnt : '') + '</div>' +
+        '<div class="chart-bar" style="height:' + heightPct + '%"></div>' +
+        '<div class="chart-label">' + s + '점</div>';
+      chart.appendChild(col);
+    });
+  }
+
+  function computeTagCounts() {
+    const counts = {};
+    TAGS.forEach(t => counts[t] = 0);
+    currentResponses().forEach(function (r) {
+      const t = getTag(r);
+      counts[t] = (counts[t] || 0) + 1;
+    });
+    return counts;
+  }
+
+  function renderTagSummary() {
+    const counts = computeTagCounts();
+    tagSummary.innerHTML = TAGS.map(function (t) {
+      return (
+        '<div class="tag-summary-box">' +
+        '<div class="val">' + counts[t] + '</div>' +
+        '<div class="lbl">' + t + '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  // 의견 텍스트를 단어로 쪼갠다: 공백/문장부호 기준으로 나눈 뒤 한 글자 단어와 불용어(조사류)를 제외
+  function tokenizeComments() {
+    const words = [];
+    currentResponses().forEach(function (r) {
+      if (!r.comment) return;
+      const tokens = r.comment.split(/[\s,.!?~"'()\[\]{}:;·\-\/\\\n]+/);
+      tokens.forEach(function (t) {
+        const w = t.trim();
+        if (w.length < 2) return; // 한 글자 단어 제외
+        if (STOPWORDS.has(w)) return; // 조사/불용어 제외
+        words.push(w);
+      });
+    });
+    return words;
+  }
+
+  // Map으로 단어별 등장 횟수를 센 뒤, 빈도 내림차순으로 상위 20개만 남긴다
+  function computeWordFrequency() {
+    const words = tokenizeComments();
+    const freq = new Map();
+    words.forEach(function (w) {
+      freq.set(w, (freq.get(w) || 0) + 1);
+    });
+    return [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20);
+  }
+
+  // 빈도(count)를 글자 크기(px)로 변환: 가장 적게 나온 단어는 14px, 가장 많이 나온 단어는 40px
+  function mapFreqToSize(count, minFreq, maxFreq) {
+    const MIN_SIZE = 14, MAX_SIZE = 40;
+    if (maxFreq === minFreq) return Math.round((MIN_SIZE + MAX_SIZE) / 2);
+    const ratio = (count - minFreq) / (maxFreq - minFreq);
+    return Math.round(MIN_SIZE + ratio * (MAX_SIZE - MIN_SIZE));
+  }
+
+  function renderKeywordCloud() {
+    const commentsCount = currentResponses().filter(r => r.comment).length;
+
+    if (commentsCount < 5) {
+      keywordCloud.innerHTML =
+        '<p class="keyword-hint">의견이 5개 이상 모이면 자주 나오는 단어를 크기로 보여드려요. (현재 의견 ' + commentsCount + '개)</p>';
+      return;
+    }
+
+    const top = computeWordFrequency();
+    if (top.length === 0) {
+      keywordCloud.innerHTML = '<p class="keyword-hint">분석할 만한 단어를 찾지 못했습니다.</p>';
+      return;
+    }
+
+    const maxFreq = top[0][1];
+    const minFreq = top[top.length - 1][1];
+
+    keywordCloud.innerHTML = top.map(function ([word, count]) {
+      const size = mapFreqToSize(count, minFreq, maxFreq);
+      const activeClass = word === activeKeyword ? ' active' : '';
+      return '<button class="keyword-chip' + activeClass + '" style="font-size:' + size + 'px" data-word="' +
+        escapeHtml(word) + '">' + escapeHtml(word) +
+        '<span class="kw-count">' + count + '</span></button>';
+    }).join('');
+  }
+
+  keywordCloud.addEventListener('click', function (e) {
+    const btn = e.target.closest('.keyword-chip');
+    if (!btn) return;
+    const word = btn.dataset.word;
+    activeKeyword = (activeKeyword === word) ? null : word; // 같은 단어를 다시 누르면 필터 해제
+    renderKeywordCloud();
+    renderList();
+  });
+
+  keywordFilterBadgeWrap.addEventListener('click', function (e) {
+    if (!e.target.closest('.keyword-filter-clear')) return;
+    activeKeyword = null;
+    renderKeywordCloud();
+    renderList();
+  });
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    const pad = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function renderList() {
+    const responses = currentResponses();
+
+    // 키워드 필터 배지 표시 (활성 상태일 때만)
+    keywordFilterBadgeWrap.innerHTML = activeKeyword
+      ? '<span class="keyword-filter-badge">키워드: "' + escapeHtml(activeKeyword) +
+        '" <button class="keyword-filter-clear" type="button">✕</button></span>'
+      : '';
+
+    if (responses.length === 0) {
+      listCount.textContent = '0건';
+      responseList.innerHTML =
+        '<div class="empty-state">' +
+        '아직 등록된 응답이 없습니다.<br>위 폼에서 점수·태그·의견을 입력해 첫 응답을 추가해보세요.' +
+        '<div class="example">' +
+        '<b>예시)</b> 5점 · 강의 내용 · "실습 위주 커리큘럼이 특히 좋았습니다. 강의 속도도 적절했어요."' +
+        '</div></div>';
+      return;
+    }
+
+    // 최신순 정렬 (createdAt 내림차순)
+    const sorted = [...responses].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    // 복합 조건 필터: 태그 필터와 키워드 필터를 순서대로 겹쳐 적용 ('all'/null이면 해당 조건 통과)
+    let filtered = currentFilter === 'all'
+      ? sorted
+      : sorted.filter(r => getTag(r) === currentFilter);
+
+    if (activeKeyword) {
+      filtered = filtered.filter(r => r.comment && r.comment.includes(activeKeyword));
+    }
+
+    listCount.textContent = filtered.length + '건 / 전체 ' + responses.length + '건';
+
+    if (filtered.length === 0) {
+      responseList.innerHTML =
+        '<div class="empty-state">조건에 맞는 의견이 아직 없습니다.</div>';
+      return;
+    }
+
+    responseList.innerHTML = filtered.map(function (r) {
+      const commentHtml = r.comment
+        ? '<div class="response-comment">' + escapeHtml(r.comment) + '</div>'
+        : '<div class="response-comment empty">의견 없음</div>';
+      const lowBadge = r.score <= LOW_SCORE_THRESHOLD
+        ? '<span class="badge-low">개선 필요</span>'
+        : '';
+      return (
+        '<div class="response-item">' +
+        '<div class="response-main">' +
+        '<span class="response-score">' + r.score + '점</span>' +
+        '<span class="response-tag">' + escapeHtml(getTag(r)) + '</span>' +
+        lowBadge +
+        commentHtml +
+        '<div class="response-date">' + formatDate(r.createdAt) + '</div>' +
+        '</div>' +
+        '<button class="del-btn" data-id="' + r.id + '">삭제</button>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // 지표 정의: 만족 비율 = (4점 이상 응답 수 / 전체 응답 수) * 100
+  function computeSatisfactionRate(stats) {
+    if (!stats.count) return 0;
+    const satisfiedCount = currentResponses().filter(r => r.score >= SATISFIED_THRESHOLD).length;
+    return (satisfiedCount / stats.count) * 100;
+  }
+
+  // 보고서에 필요한 데이터를 한 곳에 모아 계산 (Markdown 보고서와 Word 보고서가 이 결과를 공유해서 씀)
+  function computeReportData() {
+    const responses = currentResponses();
+    const stats = computeStats();
+    const tagCounts = computeTagCounts();
+    const dateStr = todayStr();
+    const satisfactionRate = computeSatisfactionRate(stats);
+
+    // 주요 의견: 만족 응답(4점 이상) 중 의견이 있는 항목을 최신순으로 최대 5개
+    const highlightComments = [...responses]
+      .filter(r => r.score >= SATISFIED_THRESHOLD && r.comment)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 5);
+
+    // 개선 과제: 저점(2점 이하) 응답 전체를 모아 별도 섹션으로 분리
+    const improvementItems = [...responses]
+      .filter(r => r.score <= LOW_SCORE_THRESHOLD)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    return {
+      surveyName: currentSurvey().name,
+      surveyDate: currentSurvey().date,
+      stats, tagCounts, dateStr, satisfactionRate, highlightComments, improvementItems
+    };
+  }
+
+  // Markdown 보고서 조립: 통계 → 분포 → 태그 → 주요 의견 → 개선 과제 순으로 섹션을 이어붙인다
+  function generateReport() {
+    const data = computeReportData();
+    const { surveyName, surveyDate, stats, tagCounts, dateStr, satisfactionRate, highlightComments, improvementItems } = data;
+
+    let md = '';
+    md += '# 강의 만족도 설문 보고서\n\n';
+    md += '- 설문(강의)명: ' + surveyName + ' (' + surveyDate + ')\n';
+    md += '- 생성일: ' + dateStr + '\n';
+    md += '- 총 응답 수: ' + stats.count + '건\n\n';
+
+    if (!stats.count) {
+      md += '아직 등록된 응답이 없어 통계를 계산할 수 없습니다.\n';
+      return md;
+    }
+
+    md += '## 요약 지표\n\n';
+    md += '| 지표 | 값 |\n';
+    md += '| --- | --- |\n';
+    md += '| 평균 점수 | ' + stats.avg.toFixed(1) + '점 |\n';
+    md += '| 최고 점수 | ' + stats.max + '점 |\n';
+    md += '| 최저 점수 | ' + stats.min + '점 |\n';
+    md += '| 만족 비율 (' + SATISFIED_THRESHOLD + '점 이상) | ' + satisfactionRate.toFixed(1) + '% |\n\n';
+
+    md += '## 점수 분포\n\n';
+    md += '| 점수 | 응답 수 | 비율 |\n';
+    md += '| --- | --- | --- |\n';
+    [1, 2, 3, 4, 5].forEach(function (s) {
+      const cnt = stats.dist[s];
+      const pct = stats.count ? (cnt / stats.count * 100).toFixed(1) : '0.0';
+      md += '| ' + s + '점 | ' + cnt + '건 | ' + pct + '% |\n';
+    });
+    md += '\n';
+
+    md += '## 태그별 의견 개수\n\n';
+    md += '| 태그 | 건수 |\n';
+    md += '| --- | --- |\n';
+    TAGS.forEach(function (t) {
+      md += '| ' + t + ' | ' + tagCounts[t] + '건 |\n';
+    });
+    md += '\n';
+
+    md += '## 주요 의견 (' + SATISFIED_THRESHOLD + '점 이상)\n\n';
+    if (highlightComments.length === 0) {
+      md += '해당하는 의견이 없습니다.\n\n';
+    } else {
+      highlightComments.forEach(function (r) {
+        md += '- **[' + r.score + '점 · ' + getTag(r) + ']** ' + r.comment.replace(/\n/g, ' ') + '\n';
+      });
+      md += '\n';
+    }
+
+    md += '## 개선 과제 (' + LOW_SCORE_THRESHOLD + '점 이하)\n\n';
+    if (improvementItems.length === 0) {
+      md += '개선이 필요한 저점 응답이 없습니다.\n';
+    } else {
+      improvementItems.forEach(function (r) {
+        const commentText = r.comment ? r.comment.replace(/\n/g, ' ') : '(의견 없음)';
+        md += '- **[' + r.score + '점 · ' + getTag(r) + ']** ' + commentText + '\n';
+      });
+    }
+
+    if (workspace.surveys.length > 1) {
+      md += '\n## 설문 간 평균 점수 비교\n\n';
+      md += '| 설문(강의) | 날짜 | 응답 수 | 평균 점수 | 만족 비율 |\n';
+      md += '| --- | --- | --- | --- | --- |\n';
+      workspace.surveys.forEach(function (s) {
+        const sStats = computeStatsFor(s.responses);
+        const sSatisfaction = sStats.count
+          ? (s.responses.filter(r => r.score >= SATISFIED_THRESHOLD).length / sStats.count * 100).toFixed(1) + '%'
+          : '-';
+        md += '| ' + s.name + ' | ' + s.date + ' | ' + sStats.count + '건 | ' +
+          (sStats.count ? sStats.avg.toFixed(1) + '점' : '-') + ' | ' + sSatisfaction + ' |\n';
+      });
+    }
+
+    return md;
+  }
+
+  // Word에서 열리는 HTML 기반 문서(.doc) 조립 — 표/제목/목록을 실제 태그로 만들어 넣는다
+  function buildWordHtml(data) {
+    const { surveyName, surveyDate, stats, tagCounts, dateStr, satisfactionRate, highlightComments, improvementItems } = data;
+
+    if (!stats.count) {
+      return '<h1>강의 만족도 설문 보고서</h1><p>설문(강의)명: ' + escapeHtml(surveyName) + ' (' + surveyDate + ')</p>' +
+        '<p>생성일: ' + dateStr + '</p>' +
+        '<p>아직 등록된 응답이 없어 통계를 계산할 수 없습니다.</p>';
+    }
+
+    let html = '';
+    html += '<h1>강의 만족도 설문 보고서</h1>';
+    html += '<p>설문(강의)명: <b>' + escapeHtml(surveyName) + '</b> (' + surveyDate + ')</p>';
+    html += '<p>생성일: ' + dateStr + ' &nbsp;|&nbsp; 총 응답 수: ' + stats.count + '건</p>';
+
+    html += '<h2>요약 지표</h2>';
+    html += '<table><tr><th>지표</th><th>값</th></tr>' +
+      '<tr><td>평균 점수</td><td>' + stats.avg.toFixed(1) + '점</td></tr>' +
+      '<tr><td>최고 점수</td><td>' + stats.max + '점</td></tr>' +
+      '<tr><td>최저 점수</td><td>' + stats.min + '점</td></tr>' +
+      '<tr><td>만족 비율 (' + SATISFIED_THRESHOLD + '점 이상)</td><td>' + satisfactionRate.toFixed(1) + '%</td></tr>' +
+      '</table>';
+
+    html += '<h2>점수 분포</h2>';
+    html += '<table><tr><th>점수</th><th>응답 수</th><th>비율</th></tr>';
+    [1, 2, 3, 4, 5].forEach(function (s) {
+      const cnt = stats.dist[s];
+      const pct = stats.count ? (cnt / stats.count * 100).toFixed(1) : '0.0';
+      html += '<tr><td>' + s + '점</td><td>' + cnt + '건</td><td>' + pct + '%</td></tr>';
+    });
+    html += '</table>';
+
+    html += '<h2>태그별 의견 개수</h2>';
+    html += '<table><tr><th>태그</th><th>건수</th></tr>';
+    TAGS.forEach(function (t) {
+      html += '<tr><td>' + escapeHtml(t) + '</td><td>' + tagCounts[t] + '건</td></tr>';
+    });
+    html += '</table>';
+
+    html += '<h2>주요 의견 (' + SATISFIED_THRESHOLD + '점 이상)</h2>';
+    if (highlightComments.length === 0) {
+      html += '<p>해당하는 의견이 없습니다.</p>';
+    } else {
+      html += '<ul>';
+      highlightComments.forEach(function (r) {
+        html += '<li><b>[' + r.score + '점 · ' + escapeHtml(getTag(r)) + ']</b> ' +
+          escapeHtml(r.comment.replace(/\n/g, ' ')) + '</li>';
+      });
+      html += '</ul>';
+    }
+
+    html += '<h2>개선 과제 (' + LOW_SCORE_THRESHOLD + '점 이하)</h2>';
+    if (improvementItems.length === 0) {
+      html += '<p>개선이 필요한 저점 응답이 없습니다.</p>';
+    } else {
+      html += '<ul>';
+      improvementItems.forEach(function (r) {
+        const commentText = r.comment ? r.comment.replace(/\n/g, ' ') : '(의견 없음)';
+        html += '<li><b>[' + r.score + '점 · ' + escapeHtml(getTag(r)) + ']</b> ' +
+          escapeHtml(commentText) + '</li>';
+      });
+      html += '</ul>';
+    }
+
+    if (workspace.surveys.length > 1) {
+      html += '<h2>설문 간 평균 점수 비교</h2>';
+      html += '<table><tr><th>설문(강의)</th><th>날짜</th><th>응답 수</th><th>평균 점수</th><th>만족 비율</th></tr>';
+      workspace.surveys.forEach(function (s) {
+        const sStats = computeStatsFor(s.responses);
+        const sSatisfaction = sStats.count
+          ? (s.responses.filter(r => r.score >= SATISFIED_THRESHOLD).length / sStats.count * 100).toFixed(1) + '%'
+          : '-';
+        html += '<tr><td>' + escapeHtml(s.name) + '</td><td>' + s.date + '</td><td>' + sStats.count + '건</td><td>' +
+          (sStats.count ? sStats.avg.toFixed(1) + '점' : '-') + '</td><td>' + sSatisfaction + '</td></tr>';
+      });
+      html += '</table>';
+    }
+
+    return html;
+  }
+
+  // Word가 인식하는 HTML 문서를 Blob으로 만들어 .doc 파일로 내려받는다 (별도 라이브러리 없이 동작)
+  function downloadReportAsWord() {
+    const data = computeReportData();
+    const bodyHtml = buildWordHtml(data);
+
+    const fullHtml =
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:w="urn:schemas-microsoft-com:office:word" ' +
+      'xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head><meta charset="utf-8"><title>강의 만족도 설문 보고서</title>' +
+      '<style>' +
+      'body{font-family:"맑은 고딕", sans-serif; font-size:11pt;}' +
+      'h1{font-size:20pt; margin-bottom:4pt;}' +
+      'h2{font-size:14pt; margin-top:18pt; margin-bottom:6pt; color:#4f46e5;}' +
+      'table{border-collapse:collapse; width:100%; margin-bottom:10pt;}' +
+      'td,th{border:1px solid #999; padding:5pt 8pt; text-align:left;}' +
+      'th{background:#eef2ff;}' +
+      'ul{margin:0 0 10pt 0; padding-left:18pt;}' +
+      'li{margin-bottom:4pt;}' +
+      '</style></head>' +
+      '<body>' + bodyHtml + '</body></html>';
+
+    const blob = new Blob(['﻿', fullHtml], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safeName = data.surveyName.replace(/[\\/:*?"<>|]/g, '_');
+    a.download = '강의만족도보고서_' + safeName + '_' + data.dateStr + '.doc';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function render() {
+    renderSurveySelect();
+    renderComparisonTable();
+    const stats = renderStats();
+    renderChart(stats);
+    renderTagSummary();
+    renderKeywordCloud();
+    renderList();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
